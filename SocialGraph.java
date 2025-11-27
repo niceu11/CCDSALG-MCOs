@@ -18,6 +18,7 @@ public class SocialGraph {
             File file = new File(filename);
             Scanner fileScanner = new Scanner(file);
 
+            // Check if the file starts with an integer
             if (fileScanner.hasNextInt()) {
                 numAccounts = fileScanner.nextInt();
                 int numFriendships = fileScanner.nextInt();
@@ -29,28 +30,43 @@ public class SocialGraph {
                     adjList.add(new ArrayList<>());
                 }
 
-                // read the connections [cite: 43]
+                // read the connections
                 for (int i = 0; i < numFriendships; i++) {
-                    int u = fileScanner.nextInt();
-                    int v = fileScanner.nextInt();
+                    // Safety check: ensure there are enough integers left
+                    if (fileScanner.hasNextInt()) {
+                        int u = fileScanner.nextInt();
+                        int v = fileScanner.nextInt();
 
-                    // add edge u -> v
-                    adjList.get(u).add(v);
+                        // add edge u -> v
+                        adjList.get(u).add(v);
 
-                    // add edge v -> u (bi-directional)
-                    adjList.get(v).add(u);
+                        // add edge v -> u (bi-directional)
+                        adjList.get(v).add(u);
+                    }
                 }
 
                 System.out.println("Graph loaded successfully!");
+            } else {
+                // FIXED: Handle cases where the file is found but format is wrong
+                System.out.println("Error: File found, but it is empty or does not start with an integer (n).");
             }
             fileScanner.close();
         } catch (FileNotFoundException e) {
-            System.out.println("Error: File not found. Please check the filename.");
+            System.out.println("Error: File not found. Please check the filename and the folder path above.");
+        } catch (Exception e) {
+            System.out.println("Error: An unexpected error occurred while reading the file.");
+            e.printStackTrace();
         }
     }
 
     // Part 2: display friends list
     public void displayFriends(int id) {
+        // Validation: Check if graph is loaded first
+        if (adjList.isEmpty()) {
+            System.out.println("Error: No graph loaded. Please load a file first.");
+            return;
+        }
+
         if (id < 0 || id >= numAccounts) {
             System.out.println("Error: Person ID " + id + " does not exist.");
             return;
@@ -73,7 +89,13 @@ public class SocialGraph {
     // Part 3: display connection for pathfinding
     // ---------------------------------------------------
     public void checkConnection(int startId, int endId) {
-        // validation
+        // Validation: Check if graph is loaded
+        if (adjList.isEmpty()) {
+            System.out.println("Error: No graph loaded. Please load a file first.");
+            return;
+        }
+
+        // Validation: Check bounds
         if (startId < 0 || startId >= numAccounts || endId < 0 || endId >= numAccounts) {
             System.out.println("Error: One or both IDs do not exist.");
             return;
@@ -142,39 +164,56 @@ public class SocialGraph {
     }
 
     // main
-
     public static void main(String[] args) {
         Scanner input = new Scanner(System.in);
         SocialGraph graph = new SocialGraph();
         boolean running = true;
 
-        System.out.print("Input file path: "); // [cite: 122]
+        System.out.print("Input file path: ");
         String filename = input.next();
         graph.loadData(filename);
 
         while (running) {
-            System.out.println("\nMAIN MENU"); // [cite: 124]
+            System.out.println("\nMAIN MENU");
             System.out.println("[1] Get friend list");
             System.out.println("[2] Get connection");
             System.out.println("[3] Exit");
             System.out.print("Enter your choice: ");
 
             int choice = 0;
-            if (input.hasNextInt())
+            if (input.hasNextInt()) {
                 choice = input.nextInt();
+            } else {
+                input.next(); // consume invalid input
+            }
 
             switch (choice) {
                 case 1:
                     System.out.print("Enter ID of person: ");
-                    int id = input.nextInt();
-                    graph.displayFriends(id);
+                    if (input.hasNextInt()) {
+                        int id = input.nextInt();
+                        graph.displayFriends(id);
+                    } else {
+                        System.out.println("Invalid ID format.");
+                        input.next();
+                    }
                     break;
                 case 2:
                     System.out.print("Enter ID of first person: ");
-                    int start = input.nextInt();
-                    System.out.print("Enter ID of second person: ");
-                    int end = input.nextInt();
-                    graph.checkConnection(start, end);
+                    if (input.hasNextInt()) {
+                        int start = input.nextInt();
+                        System.out.print("Enter ID of second person: ");
+                        if (input.hasNextInt()) {
+                            int end = input.nextInt();
+                            graph.checkConnection(start, end);
+                        } else {
+                            System.out.println("Invalid ID format.");
+                            input.next();
+                        }
+                    } else {
+                        System.out.println("Invalid ID format.");
+                        input.next();
+                    }
                     break;
                 case 3:
                     running = false;
